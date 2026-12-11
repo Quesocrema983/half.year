@@ -1,0 +1,108 @@
+name: build HALF.YEAR
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Descargar y verificar codigo fuente
+        shell: pwsh
+        run: |
+          curl.exe -sL --retry 3 -o project.tar.xz https://halfyear-src-yxbk.zai-ai.site/project.tar.xz
+          $hash = (Get-FileHash project.tar.xz -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne '02237e136f54c70b593ecbf96035ea0974a2b67aa41a252a33ce3a84181462fb') {
+            throw "sha256 no coincide: $hash"
+          }
+          python -m tarfile -e project.tar.xz .
+          Get-ChildItem -Name
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller matplotlib
+
+      - name: Preparar fuentes, iconos y assets
+        run: |
+          python scripts/prepare_fonts.py
+          python scripts/prepare_assets.py
+          python scripts/make_icon.py
+
+      - name: Compilar HALF.YEAR.exe
+        run: python build.py
+
+      - name: Subir artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: HALF.YEAR
+          path: dist/HALF.YEAR.exe
+
+      - name: Publicar release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/HALF.YEAR.exe
+          fail_on_unmatched_files: true
+          tag_name: v6-months
+          name: "HALF.YEAR — regalo de 6 meses"
+          body: |
+            HALF.YEAR.exe — el regalo de 6 meses para Mia (12.12.2026, 12:14)
+
+            QUE ES
+            Un "Windows 98" rosa de escritorio con las apps de ustedes:
+            mensajes, carta de amor, reproductor con la playlist "nosotras",
+            minecraft, calendario con la cuenta regresiva al 12.12.2026 12:14,
+            calculadora, things.exe y el sobre importante. Todo offline.
+
+            COMO ARMARLO (2 minutos, una sola vez)
+            1. Crea una carpeta nueva, por ejemplo "HALF.YEAR"
+            2. Descarga HALF.YEAR.exe de aqui abajo y ponlo DENTRO de esa carpeta
+            3. Dentro de la misma carpeta crea: content\music
+            4. Descomprime tus 7 zips (canciones1.zip ... canciones7.zip)
+               directamente en content\music (los 34 mp3 sueltos)
+            5. Doble clic a HALF.YEAR.exe. No necesita instalacion.
+
+            Queda asi:
+            HALF.YEAR\
+             |- HALF.YEAR.exe
+             '- content\
+                 '- music\
+                     '- (tus 34 mp3)
+
+            NOTAS
+            - La musica vive fuera del exe a proposito: podes cambiar una
+              cancion sin recompilar. El nombre de cada mp3 tiene que ser
+              exactamente el de content\playlist.json (ya coincide con tus
+              zips, no toques nada).
+            - Sin content\music el resto del regalo funciona igual (solo el
+              reproductor queda "pendiente").
+            - El momento especial se dispara solo: 12.12.2026 a las 12:14,
+              con el reloj real del sistema.
+            - Windows 10/11 de 64 bits. Si SmartScreen avisa: "Mas
+              informacion" -> "Ejecutar de todas formas" (exe casero sin
+              firma, es normal).
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Guardar codigo en rama source
+        continue-on-error: true
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf 'dist/\nbuild/\nproject.tar.xz\n__pycache__/\n' > .gitignore
+          git checkout --orphan source
+          git add -A
+          git commit -m "source: build v6-months"
+          git push -f origin source

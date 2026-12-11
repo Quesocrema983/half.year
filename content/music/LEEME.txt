@@ -1,0 +1,20 @@
+Las canciones (.mp3) van en esta carpeta.
+
+TU CASO (ya esta todo listo):
+  descomprime aqui tus 7 zips (canciones1.zip ... canciones7.zip) y listo.
+  content/playlist.json ya tiene las 34 canciones en el ORDEN REAL de la
+  playlist "nosotras (half.year version)", con los nombres exactos de tus
+  archivos (Problemón se agrego a mano al final). No hay que tocar nada mas.
+
+Regla general (por si algun dia cambias una cancion):
+  el nombre de cada archivo tiene que ser EXACTAMENTE el que dice el campo
+  "file" de content/playlist.json. Si renombras un mp3, renombrealo tambien
+  ahi (o al reves).
+
+  playlist.json:  { "title": "nuestra cancion", "artist": "quien sea",
+                    "file": "01 nuestra cancion.mp3" }
+  archivo:        content/music/01 nuestra cancion.mp3
+
+Truco: scripts/build_playlist.py regenera playlist.json solo, leyendo los
+tags de los mp3 de esta carpeta (el orden sale de la fecha de modificacion;
+si queres otro orden, move las lineas a mano en playlist.json).

@@ -1,0 +1,4 @@
+dist/
+build/
+project.tar.xz
+__pycache__/
